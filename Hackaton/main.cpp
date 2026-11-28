@@ -13,6 +13,15 @@ using namespace crow;
 
 int main()
 {
+	Database database;
+
+	if (!database.Open("database/bridgcare.db"))
+	{
+		std::cout << "Failed to open database\n";
+		return -1;
+	}
+
+
 	crow::SimpleApp app;
 
     // default route
