@@ -1,0 +1,10 @@
+{
+  "description": "Helps postpartum triage nurses review remote blood pressure alerts, assess clinical risk, and coordinate timely follow-up while keeping normal recoveries quiet.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
