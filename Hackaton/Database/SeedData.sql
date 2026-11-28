@@ -163,3 +163,49 @@ INSERT INTO BloodPressureReadings
 )
 VALUES
 (2,6,'2026-11-26',141,88,82,105);
+
+-- =========================================
+-- Symptoms
+-- =========================================
+
+INSERT INTO Symptoms
+(
+    PatientId,
+    ReadingId,
+    Headache,
+    VisionChanges,
+    RUQPain,
+    ShortnessOfBreath,
+    Swelling
+)
+VALUES
+(
+    1,
+    4,
+    1,
+    0,
+    0,
+    0,
+    0
+);
+
+INSERT INTO Symptoms
+(
+    PatientId,
+    ReadingId,
+    Headache,
+    VisionChanges,
+    RUQPain,
+    ShortnessOfBreath,
+    Swelling
+)
+VALUES
+(
+    2,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0
+);
