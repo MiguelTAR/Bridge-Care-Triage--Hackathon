@@ -245,3 +245,23 @@ VALUES
     'RULE_BP_TREND_01',
     0
 );
+
+
+-- =========================================
+-- Audit Logs
+-- =========================================
+
+INSERT INTO AuditLogs
+(
+    PatientId,
+    Action,
+    PerformedBy,
+    Notes
+)
+VALUES
+(
+    1,
+    'Signal Created',
+    'System',
+    'Postpartum hypertension threshold exceeded'
+);
