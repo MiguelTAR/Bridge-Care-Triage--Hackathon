@@ -106,3 +106,60 @@ INSERT INTO BloodPressureReadings
 VALUES
 (1,4,'2026-11-27',148,94,88,112);
 
+
+
+-- =========================================
+-- Elena Rostova Readings
+-- =========================================
+
+INSERT INTO BloodPressureReadings
+(
+    PatientId,
+    PostpartumDay,
+    ReadingDate,
+    Systolic,
+    Diastolic,
+    Pulse,
+    MAP
+)
+VALUES
+(2,3,'2026-11-23',116,74,70,88);
+
+INSERT INTO BloodPressureReadings
+(
+    PatientId,
+    PostpartumDay,
+    ReadingDate,
+    Systolic,
+    Diastolic,
+    Pulse,
+    MAP
+)
+VALUES
+(2,4,'2026-11-24',124,78,72,93);
+
+INSERT INTO BloodPressureReadings
+(
+    PatientId,
+    PostpartumDay,
+    ReadingDate,
+    Systolic,
+    Diastolic,
+    Pulse,
+    MAP
+)
+VALUES
+(2,5,'2026-11-25',133,82,78,99);
+
+INSERT INTO BloodPressureReadings
+(
+    PatientId,
+    PostpartumDay,
+    ReadingDate,
+    Systolic,
+    Diastolic,
+    Pulse,
+    MAP
+)
+VALUES
+(2,6,'2026-11-26',141,88,82,105);
