@@ -209,3 +209,39 @@ VALUES
     0,
     0
 );
+
+
+
+-- =========================================
+-- Signals
+-- =========================================
+
+INSERT INTO Signals
+(
+    PatientId,
+    Severity,
+    RuleTriggered,
+    IsResolved
+)
+VALUES
+(
+    1,
+    'Urgent',
+    'RULE_HTN_AMBER_02',
+    0
+);
+
+INSERT INTO Signals
+(
+    PatientId,
+    Severity,
+    RuleTriggered,
+    IsResolved
+)
+VALUES
+(
+    2,
+    'Urgent',
+    'RULE_BP_TREND_01',
+    0
+);
