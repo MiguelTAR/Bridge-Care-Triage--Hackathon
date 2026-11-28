@@ -1,5 +1,6 @@
 #define CROW_MAIN
 
+#include <sqlite3.h>
 #include "crow_all.h"
 #include <iostream>
 #include <string>
