@@ -1,8 +1,8 @@
 FROM node:22 AS build
 WORKDIR /app
-COPY package*.json ./
+COPY public/package*.json ./
 RUN npm install
-COPY . .
+COPY public/ .
 RUN npm run build
 
 FROM nginx:alpine
