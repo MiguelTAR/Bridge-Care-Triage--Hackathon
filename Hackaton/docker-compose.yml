@@ -3,3 +3,11 @@ services:
     build: .
     ports:
       - "23500:80"
+    depends_on:
+      - api
+  api:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/database:/app/Database

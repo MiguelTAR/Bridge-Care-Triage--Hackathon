@@ -63,6 +63,13 @@ function Trajectory({ patient }: { patient: Patient }) {
     <div className="flex flex-wrap items-center gap-4 px-5 pb-4 text-xs text-slate-600"><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-teal-700" />Systolic</span><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-slate-500" />Diastolic</span><span className="ml-auto flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-amber-200" />Urgent threshold</span></div>
   </section>;
 }
+
+const API = 'http://localhost:3000';
+const digits = (s: string) => (s || '').replace(/\D/g, '').slice(-10);
+const rank: Record<string, number> = { Critical: 0, Severe: 1, Urgent: 2 };
+type Signal = { Id: number; PatientId: number; Severity: string; RuleTriggered: string; IsResolved: number; CreatedAt: string };
+type DbPatient = { Id: number; Phone: string };
+
 export default function App() {
   const [selected, setSelected] = useState(0);
   const [filter, setFilter] = useState('All active');
@@ -74,8 +81,30 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [audit, setAudit] = useState('Signal ingested via TLS 1.3 · Rule RULE_HTN_AMBER_02 triggered · Preview session');
   const dialog = useRef<HTMLDivElement>(null);
-  const patient = patients[selected];
-  const active = patients.filter(p => !resolved.includes(p.id));
+  
+  const [signals, setSignals] = useState<Signal[]>([]);
+  const [dbPatients, setDbPatients] = useState<DbPatient[]>([]);
+  useEffect(() => {
+    const load = () => Promise.all([
+      fetch(`${API}/api/signals`).then(r => r.json()),
+      fetch(`${API}/api/patients`).then(r => r.json()),
+    ]).then(([s, p]) => { setSignals(s); setDbPatients(p); }).catch(() => setToast('Backend unreachable'));
+    load();
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, []);
+  
+  const live = patients.map(p => {
+    const db = dbPatients.find(d => digits(d.Phone) === digits(p.phone));
+    const mine = signals.filter(s => db && s.PatientId === db.Id && !s.IsResolved)
+      .sort((a, b) => (rank[a.Severity] ?? 9) - (rank[b.Severity] ?? 9));
+    return { ...p, signals: mine, severity: mine[0]?.Severity ?? 'Normal', rule: mine[0]?.RuleTriggered ?? '' };
+  });
+  const active = live.filter(p => p.signals.length && !resolved.includes(p.id));
+  const shown = filter === 'All active' ? active : active.filter(p => p.severity === filter);
+  const patient = live[selected];
+  const criticalCount = active.filter(p => p.severity === 'Critical').length;
+  
   const completed = checked[patient.id] || [];
   useEffect(() => {
     try { const stored = JSON.parse(localStorage.getItem('bridgcare-preview') || '{}'); setResolved(stored.resolved || []); setChecked(stored.checked || {}); } catch { /* Storage is optional. */ }
