@@ -84,11 +84,17 @@ export default function App() {
   
   const [signals, setSignals] = useState<Signal[]>([]);
   const [dbPatients, setDbPatients] = useState<DbPatient[]>([]);
+  const [readings, setReadings] = useState<Record<number, any[]>>({});
+
   useEffect(() => {
     const load = () => Promise.all([
       fetch(`${API}/api/signals`).then(r => r.json()),
       fetch(`${API}/api/patients`).then(r => r.json()),
-    ]).then(([s, p]) => { setSignals(s); setDbPatients(p); }).catch(() => setToast('Backend unreachable'));
+    ]).then(async ([s, p]) => {
+      setSignals(s); setDbPatients(p);
+      const all = await Promise.all(p.map((x: DbPatient) => fetch(`${API}/api/patients/${x.Id}/readings`).then(r => r.json())));
+      setReadings(Object.fromEntries(p.map((x: DbPatient, i: number) => [x.Id, all[i]])));
+    }).catch(() => setToast('Backend unreachable'));
     load();
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
@@ -98,7 +104,16 @@ export default function App() {
     const db = dbPatients.find(d => digits(d.Phone) === digits(p.phone));
     const mine = signals.filter(s => db && s.PatientId === db.Id && !s.IsResolved)
       .sort((a, b) => (rank[a.Severity] ?? 9) - (rank[b.Severity] ?? 9));
-    return { ...p, signals: mine, severity: mine[0]?.Severity ?? 'Normal', rule: mine[0]?.RuleTriggered ?? '' };
+    const rs = db ? (readings[db.Id] || []).slice(0, 4).reverse() : [];
+    const pad = (arr: number[], base: number) => [...Array(Math.max(0, 4 - arr.length)).fill(base), ...arr];
+    const last = rs[rs.length - 1];
+    return {
+      ...p,
+      bp: last ? `${last.Systolic}/${last.Diastolic}` : p.bp,
+      values: rs.length ? pad(rs.map(r => r.Systolic), p.values[0]) : p.values,
+      diastolic: rs.length ? pad(rs.map(r => r.Diastolic), p.diastolic[0]) : p.diastolic,
+      signals: mine, severity: mine[0]?.Severity ?? 'Normal', rule: mine[0]?.RuleTriggered ?? '',
+    };
   });
   const active = live.filter(p => p.signals.length && !resolved.includes(p.id));
   const shown = filter === 'All active' ? active : active.filter(p => p.severity === filter);
@@ -157,16 +172,16 @@ export default function App() {
     <div className="flex flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white md:min-h-[calc(100vh-122px)] md:w-[300px] md:border-r lg:w-[336px] xl:w-[352px]">
         <div className="px-5 pb-4 pt-6"><div className="flex items-center justify-between"><h1 className="text-base font-semibold">Incoming triage signals</h1><span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{active.length}</span></div><p className="mt-1.5 text-xs text-slate-500">Exceptions only. Focus where it matters.</p>
-          <div className="mt-5 flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Signal severity">{['All active', 'Critical', 'Urgent'].map(f => <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={`min-h-11 flex-1 whitespace-nowrap rounded-md px-2 text-xs font-medium focus-visible:ring-2 ${filter === f ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{f} <span className="ml-1">{f === 'Critical' ? 0 : active.length}</span></button>)}</div>
+          <div className="mt-5 flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Signal severity">{['All active', 'Critical', 'Urgent'].map(f => <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={`min-h-11 flex-1 whitespace-nowrap rounded-md px-2 text-xs font-medium focus-visible:ring-2 ${filter === f ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{f} <span className="ml-1">{f === 'Critical' ? criticalCount : f === 'Urgent' ? active.filter(p => p.severity === 'Urgent').length : active.length}</span></button>)}</div>
         </div>
-        <div className="space-y-3 px-4">{filter !== 'Critical' && active.map(p => <button key={p.id} onClick={() => setSelected(patients.indexOf(p))} aria-pressed={patient.id === p.id} className={`w-full rounded-lg border p-4 text-left focus-visible:ring-2 ${patient.id === p.id ? 'border-amber-300 border-l-4 border-l-amber-600 bg-amber-50/80 shadow-sm' : 'border-amber-200 bg-white hover:bg-amber-50'}`}>
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-800"><Icon name="alert" className="h-3.5 w-3.5" />{p.id === '482910' ? 'Urgent' : 'Moderate'} · {p.label}</div>
+        <div className="space-y-3 px-4">{shown.map(p => <button key={p.id} onClick={() => setSelected(live.indexOf(p))} aria-pressed={patient.id === p.id} className={`w-full rounded-lg border p-4 text-left focus-visible:ring-2 ${patient.id === p.id ? 'border-amber-300 border-l-4 border-l-amber-600 bg-amber-50/80 shadow-sm' : 'border-amber-200 bg-white hover:bg-amber-50'}`}>
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-800"><Icon name="alert" className="h-3.5 w-3.5" />{p.severity} · {p.label}</div>
           <p className="mt-3 text-base font-semibold">{p.name}<span className="text-sm font-normal text-slate-600">, {p.age}y</span></p><p className="mt-1 text-xs text-slate-600">Day {p.day} postpartum <span className="mx-1">·</span> {p.birth}</p>
           <div className={`my-4 rounded-md px-3 py-3 ${patient.id === p.id ? 'border border-amber-200/80 bg-white/80' : 'bg-slate-50'}`}><p className="text-2xl font-semibold tracking-tight">{p.bp} <span className="text-xs font-normal tracking-normal text-slate-600">mmHg</span></p><p className={`mt-1.5 text-xs ${p.id === '482910' ? 'font-medium text-amber-900' : 'text-slate-600'}`}>{p.id === '482910' ? '+ ' : ''}{p.symptom}</p></div>
           <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800"><Icon name="clock" className="h-3.5 w-3.5" />Received {p.received}m ago <span className="ml-auto text-xs font-normal text-slate-600">Target &lt;15m</span></p>
           {patient.id === p.id && <div className="mt-4 border-t border-amber-200 pt-3 text-xs leading-5 text-slate-600">Source: Home PWA Check-In<br /><span className="flex items-center gap-1 text-teal-800"><Icon name="check" className="h-3.5 w-3.5" />Teach-Back Verified</span></div>}
         </button>)}
-          {(filter === 'Critical' || !active.length) && <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-600"><Icon name="shield" className="mx-auto mb-3 h-7 w-7 text-teal-700" />{filter === 'Critical' ? 'No critical signals' : 'All signals reviewed'}<p className="mt-2 text-xs">The queue is quiet.</p></div>}
+          {!shown.length && <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-600"><Icon name="shield" className="mx-auto mb-3 h-7 w-7 text-teal-700" />No signals here<p className="mt-2 text-xs">The queue is quiet.</p></div>}
         </div>
         <div className="mt-auto px-4 pb-5 pt-8"><div className="rounded-lg border border-teal-100 bg-teal-50/70"><button onClick={() => setRoster(!roster)} aria-expanded={roster} className="flex min-h-11 w-full items-center gap-2 px-3 py-3 text-left text-xs font-medium text-teal-900 focus-visible:ring-2"><Icon name="check" /><span>13 mothers recovering normally<span className="mt-1 block font-normal text-teal-800">{roster ? 'Collapse silent roster' : 'Silent roster · Expand to view'}</span></span><Icon name="chevron" className={`ml-auto h-3 w-3 ${roster ? '-rotate-90' : 'rotate-90'}`} /></button>{roster && <div className="border-t border-teal-100 px-4 py-3 text-sm leading-6 text-teal-900">13 normal-range check-ins. No active alerts.<p className="mt-2 text-xs">Patient identities are not loaded in this preview.</p></div>}</div><p className="mt-3 text-center text-xs text-slate-500">Normal readings never enter your queue.</p></div>
       </aside>
